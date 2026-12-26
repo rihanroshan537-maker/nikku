@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Memories 💛</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(circle at 50% 30%, #2a1030 0%, #160a1f 60%, #000 100%);
+    color: #fff; min-height: 100vh; overflow: hidden;
+  }
+
+  #intro {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 20px; z-index: 10; transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  #intro.hide { opacity: 0; transform: scale(1.15); pointer-events: none; }
+  #intro h1 {
+    font-size: 2.2rem; line-height: 1.5; max-width: 650px; margin-bottom: 25px;
+    background: linear-gradient(90deg, #ffd700, #ff6b9d, #ffd700);
+    background-size: 200% auto;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    animation: shine 3s linear infinite;
+  }
+  @keyframes shine { to { background-position: 200% center; } }
+
+  #intro p.hint {
+    color: #ccc; font-style: italic; font-size: 1rem; margin-bottom: 30px;
+    max-width: 420px;
+  }
+
+  #micBtn {
+    width: 110px; height: 110px; border-radius: 50%;
+    background: linear-gradient(135deg, #ffd700, #ff9a9e);
+    border: none; cursor: pointer; font-size: 2.6rem;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 40px rgba(255,215,0,0.5);
+    transition: transform 0.3s, box-shadow 0.3s;
+    animation: pulse 2s infinite;
+  }
+  #micBtn:hover { transform: scale(1.08); box-shadow: 0 0 70px rgba(255,215,0,0.9); }
+  #micBtn.listening {
+    background: linear-gradient(135deg, #ff6b9d, #ff3d7f);
+    box-shadow: 0 0 70px rgba(255,107,157,0.9);
+    animation: listenPulse 0.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(255,215,0,0.5); }
+    50%      { box-shadow: 0 0 65px rgba(255,215,0,0.9); }
+  }
+  @keyframes listenPulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.1); }
+  }
+
+  #micStatus {
+    margin-top: 18px; min-height: 28px; font-size: 1rem;
+    color: #ffd700; font-style: italic; max-width: 420px;
+  }
+  #micStatus.error { color: #ff6b6b; }
+  #heard {
+    margin-top: 8px; font-size: 0.85rem; color: #888; font-style: italic;
+    max-width: 420px; min-height: 20px;
+  }
+
+  #gallery {
+    display: none; min-height: 100vh; flex-direction: column;
+    align-items: center; justify-content: center; padding: 30px 20px; position: relative;
+  }
+  #gallery.show { display: flex; }
+  #gallery h2 {
+    font-size: 1.9rem; margin-bottom: 20px;
+    background: linear-gradient(90deg, #ffd700, #ff6b9d);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-align: center;
+  }
+
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.35;
+    animation: float 8s ease-in-out infinite; pointer-events: none;
+  }
+  .orb1 { width: 200px; height: 200px; background: #ffd700; top: 10%; left: 10%; }
+  .orb2 { width: 250px; height: 250px; background: #ff6b9d; bottom: 15%; right: 10%; animation-delay: 3s; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50%      { transform: translateY(-30px) scale(1.15); }
+  }
+
+  .flip-scene { perspective: 1400px; width: 340px; height: 440px; z-index: 2; }
+  .flip-card {
+    width: 100%; height: 100%; position: relative; transform-style: preserve-3d;
+    transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.25, 1); border-radius: 22px;
+  }
+  .flip-card.flipped { transform: rotateY(180deg); }
+  .flip-face {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 22px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 30px rgba(255,215,0,0.15);
+    border: 2px solid rgba(255,215,0,0.35);
+  }
+  .flip-face img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform 0.9s ease, filter 0.9s ease;
+  }
+  .flip-front { transform: rotateY(0deg); }
+  .flip-back  { transform: rotateY(180deg); }
+  .flip-card.flipping img { filter: blur(2px); transform: scale(1.08); }
+
+  #msgBox {
+    margin-top: 22px; max-width: 460px; text-align: center;
+    font-size: 1.08rem; line-height: 1.7; color: #ffd700;
+    font-style: italic; min-height: 60px; z-index: 2;
+    text-shadow: 0 0 15px rgba(255,215,0,0.3); letter-spacing: 0.3px;
+  }
+  #msgBox .word {
+    display: inline-block; opacity: 0;
+    transform: translateY(14px) scale(0.9); filter: blur(6px);
+    animation: wordIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes wordIn {
+    0% { opacity: 0; transform: translateY(14px) scale(0.9); filter: blur(6px); }
+    60% { opacity: 1; filter: blur(0.5px); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+  #msgBox.fade-out .word { animation: wordOut 0.35s ease forwards; }
+  @keyframes wordOut {
+    to { opacity: 0; transform: translateY(-10px) scale(0.95); filter: blur(4px); }
+  }
+
+  .dots {
+    display: flex; gap: 9px; margin-top: 20px;
+    flex-wrap: wrap; justify-content: center; max-width: 340px; z-index: 2;
+  }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: all 0.4s ease; cursor: pointer;
+  }
+  .dot:hover { background: rgba(255,215,0,0.6); transform: scale(1.25); }
+  .dot.active { background: #ffd700; transform: scale(1.4); box-shadow: 0 0 10px #ffd700; }
+
+  .loading { color: #ff6b9d; font-style: italic; margin-top: 15px; text-align: center; }
+
+  .review-section {
+    margin-top: 15px; text-align: center; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .review-msg { color: #ccc; font-style: italic; font-size: 0.95rem; max-width: 400px; }
+  .wa-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 13px 30px;
+    background: linear-gradient(135deg, #25D366, #128C7E);
+    color: #fff; text-decoration: none; border-radius: 50px;
+    font-weight: bold; font-size: 1rem;
+    box-shadow: 0 0 25px rgba(37,211,102,0.4);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .wa-btn:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 0 45px rgba(37,211,102,0.8);
+  }
+
+  footer { text-align: center; margin-top: 25px; color: #555; font-size: 0.85rem; z-index: 2; }
+
+  #musicBtn {
+    position: fixed; top: 18px; right: 18px;
+    width: 46px; height: 46px; border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,215,0,0.4);
+    color: #ffd700; font-size: 1.2rem; cursor: pointer;
+    z-index: 20; display: none; align-items: center; justify-content: center;
+    transition: background 0.3s, transform 0.3s; backdrop-filter: blur(6px);
+  }
+  #musicBtn.show { display: flex; }
+  #musicBtn:hover { background: rgba(255,215,0,0.2); transform: scale(1.1); }
+  #musicBtn.muted { color: #888; border-color: rgba(255,255,255,0.2); }
+
+  @media (max-width: 420px) {
+    .flip-scene { width: 280px; height: 360px; }
+    #intro h1 { font-size: 1.6rem; }
+    #gallery h2 { font-size: 1.5rem; }
+    #msgBox { font-size: 0.95rem; }
+    #micBtn { width: 90px; height: 90px; font-size: 2.1rem; }
+  }
+</style>
+</head>
+<body>
+
+  <div id="intro">
+    <h1>My love,<br>this is all for you... 💛</h1>
+    <p class="hint">Tap the mic and say — <b>"Love you rashu"</b> 💬</p>
+    <button id="micBtn" title="Tap the mic">🎤</button>
+    <p id="micStatus"></p>
+    <p id="heard"></p>
+  </div>
+
+  <div id="gallery">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <h2>Our Memories</h2>
+    <div class="flip-scene">
+      <div class="flip-card" id="flipCard">
+        <div class="flip-face flip-front"><img id="imgFront" src="" alt="memory"></div>
+        <div class="flip-face flip-back"><img id="imgBack" src="" alt="memory"></div>
+      </div>
+    </div>
+
+    <p id="msgBox"></p>
+    <div class="dots" id="dots"></div>
+    <p class="loading" id="loadingMsg"></p>
+
+    <div class="review-section">
+      <p class="review-msg">💬 How did you like it? Let me know!</p>
+      <a href="https://wa.me/918764058429?s=t" target="_blank" class="wa-btn">
+        <span>📱</span> Message on WhatsApp
+      </a>
+    </div>
+
+    <footer>Made with ❤️ for the one who means everything</footer>
+  </div>
+
+  <button id="musicBtn" title="Music On/Off">🔊</button>
+
+  <audio id="bgMusic" loop preload="auto">
+    <source src="nikki.mpeg" type="audio/mpeg">
+  </audio>
+
+<script>
+  // Make sure these files exist in the SAME folder as this HTML file.
+  const SLIDES = [
+    { photo: "photo2.jpeg",    msg: "After meeting you, I learned what courage and love really mean." },
+    { photo: "photo1.jpeg",    msg: "You are my habit, my need — and my favorite part of everything." },
+    { photo: "photo3.jpeg",    msg: "Your smile is my favorite place in the world." },
+    { photo: "photo4.jpeg",   msg: "When you are with me, every day feels like a gift." },
+    { photo: "photo5.jpeg",   msg: "The sweetest thing in the world — your name." },
+    { photo: "photo6.jpeg",   msg: "Every moment with you becomes a memory." },
+    { photo: "photo7.jpeg",   msg: "Being away from you is hard, but your thought stays with me always." },
+    { photo: "photo.jpeg",   msg: "You have brought a new light into my life." },
+    { photo: "photo9.jpeg",   msg: "I see my home in your eyes." },
+    { photo: "photo10.jpeg",  msg: "Our story has just begun — and it will go on forever." },
+    { photo: "photo11.jpeg",  msg: "You are my most peaceful place." },
+    { photo: "photo12.jpeg",  msg: "No matter what happens, I will always be with you." },
+    { photo: "photo13.jpeg",  msg: "Every moment with you has become a memory." }
+   
+  ];
+
+  const SLIDE_INTERVAL = 3500;
+  const FLIP_DURATION   = 900;
+
+  // Placeholder image (shows if a photo file is missing)
+  const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="340" height="440">
+      <rect width="100%" height="100%" fill="#2a1030"/>
+      <text x="50%" y="45%" fill="#ffd700" font-size="20" text-anchor="middle" font-family="sans-serif">Photo missing</text>
+      <text x="50%" y="55%" fill="#888" font-size="14" text-anchor="middle" font-family="sans-serif">Check file name</text>
+    </svg>
+  `);
+
+  const intro = document.getElementById('intro');
+  const gallery = document.getElementById('gallery');
+  const flipCard = document.getElementById('flipCard');
+  const imgFront = document.getElementById('imgFront');
+  const imgBack = document.getElementById('imgBack');
+  const msgBox = document.getElementById('msgBox');
+  const dotsContainer = document.getElementById('dots');
+  const loadingMsg = document.getElementById('loadingMsg');
+  const bgMusic = document.getElementById('bgMusic');
+  const musicBtn = document.getElementById('musicBtn');
+  const micBtn = document.getElementById('micBtn');
+  const micStatus = document.getElementById('micStatus');
+  const heardEl = document.getElementById('heard');
+
+  let currentIndex = 0;
+  let slideTimer = null;
+  let recognition = null;
+  let listening = false;
+  let opened = false;
+
+  // ============================================================
+  //  MATCHING — "love you" (any rough version)
+  // ============================================================
+  function normalize(s) {
+    return (s || '')
+      .toLowerCase()
+      .replace(/[^a-z\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function isMatch(text) {
+    const t = normalize(text);
+
+    // love / luv / loveu / lov / luvu
+    const hasLove = /\b(lo+v+e?|luv|loveu|luvu|lov)\b/.test(t) || /\blove\b/.test(t);
+
+    // you / u / yu / yoo
+    const hasYou = /\b(you|u|yu|yoo)\b/.test(t);
+
+    return hasLove && hasYou;
+  }
+
+  function showStatus(msg, isError) {
+    micStatus.textContent = msg;
+    micStatus.classList.toggle('error', !!isError);
+  }
+
+  function openGallery() {
+    if (opened) return;
+    opened = true;
+    listening = false;
+    if (recognition) { try { recognition.stop(); } catch(e) {} }
+    micBtn.classList.remove('listening');
+    showStatus('💛 Love you too, darling!');
+    intro.classList.add('hide');
+    setTimeout(() => gallery.classList.add('show'), 700);
+    startSlideshow();
+    playMusic();
+  }
+
+  function startMic() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      showStatus('⚠️ This browser does not support the mic. Please use Chrome.', true);
+      return;
+    }
+    if (listening || opened) return;
+
+    recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 5;
+
+    recognition.onstart = () => {
+      listening = true;
+      micBtn.classList.add('listening');
+      showStatus('🎤 Listening... say "Love you"');
+      heardEl.textContent = '';
+    };
+
+    recognition.onresult = (event) => {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        for (let j = 0; j < res.length; j++) {
+          const transcript = res[j].transcript;
+          heardEl.textContent = 'Heard: "' + transcript + '"';
+          if (isMatch(transcript)) {
+            openGallery();
+            return;
+          }
+        }
+      }
+    };
+
+    recognition.onerror = (e) => {
+      listening = false;
+      micBtn.classList.remove('listening');
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        showStatus('⚠️ Please allow mic permission, then try again.', true);
+      } else if (e.error === 'no-speech') {
+        showStatus('Didn\'t hear anything — please say it again 🎤');
+      } else {
+        showStatus('⚠️ Mic error: ' + e.error, true);
+      }
+    };
+
+    recognition.onend = () => {
+      listening = false;
+      micBtn.classList.remove('listening');
+      if (!opened) {
+        setTimeout(() => {
+          if (!opened && !listening) {
+            try { recognition.start(); } catch(e) {}
+          }
+        }, 400);
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch (err) {
+      showStatus('⚠️ Mic did not start — please try again.', true);
+    }
+  }
+
+  micBtn.addEventListener('click', startMic);
+
+  // ============================================================
+  //  SLIDESHOW
+  // ============================================================
+  function showMessage(index) {
+    const text = SLIDES[index].msg;
+    const words = text.split(' ');
+    msgBox.classList.add('fade-out');
+    setTimeout(() => {
+      msgBox.classList.remove('fade-out');
+      msgBox.innerHTML = '';
+      words.forEach((word, i) => {
+        const span = document.createElement('span');
+        span.className = 'word';
+        span.textContent = word;
+        span.style.animationDelay = (i * 0.08) + 's';
+        msgBox.appendChild(span);
+        if (i < words.length - 1) msgBox.appendChild(document.createTextNode(' '));
+      });
+    }, 300);
+  }
+
+  function buildDots() {
+    dotsContainer.innerHTML = '';
+    SLIDES.forEach((_, i) => {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i === 0 ? ' active' : '');
+      d.title = 'Photo ' + (i + 1);
+      d.addEventListener('click', () => goToPhoto(i));
+      dotsContainer.appendChild(d);
+    });
+  }
+
+  function updateDots() {
+    [...dotsContainer.children].forEach((d, i) => {
+      d.classList.toggle('active', i === currentIndex);
+    });
+  }
+
+  function goToPhoto(index) {
+    if (index === currentIndex) return;
+    clearInterval(slideTimer);
+    imgBack.src = SLIDES[index].photo;
+    imgBack.onerror = () => { imgBack.src = PLACEHOLDER; };
+    flipCard.classList.add('flipping');
+    flipCard.classList.toggle('flipped');
+    setTimeout(() => {
+      imgFront.src = SLIDES[index].photo;
+      imgFront.onerror = () => { imgFront.src = PLACEHOLDER; };
+      currentIndex = index;
+      updateDots();
+      showMessage(index);
+    }, FLIP_DURATION / 2);
+    setTimeout(() => {
+      flipCard.classList.remove('flipping');
+      startAutoSlide();
+    }, FLIP_DURATION);
+  }
+
+  function startAutoSlide() {
+    clearInterval(slideTimer);
+    slideTimer = setInterval(() => {
+      const nextIndex = (currentIndex + 1) % SLIDES.length;
+      imgBack.src = SLIDES[nextIndex].photo;
+      imgBack.onerror = () => { imgBack.src = PLACEHOLDER; };
+      flipCard.classList.add('flipping');
+      flipCard.classList.toggle('flipped');
+      setTimeout(() => {
+        imgFront.src = SLIDES[nextIndex].photo;
+        imgFront.onerror = () => { imgFront.src = PLACEHOLDER; };
+        currentIndex = nextIndex;
+        updateDots();
+        showMessage(nextIndex);
+      }, FLIP_DURATION / 2);
+      setTimeout(() => {
+        flipCard.classList.remove('flipping');
+      }, FLIP_DURATION);
+    }, SLIDE_INTERVAL);
+  }
+
+  function checkPhoto(path) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload  = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = path;
+    });
+  }
+
+  async function startSlideshow() {
+    if (SLIDES.length < 2) {
+      loadingMsg.textContent = '⚠️ At least 2 photos are needed.';
+      if (SLIDES.length === 1) imgFront.src = SLIDES[0].photo;
+      return;
+    }
+
+    // Check first photo
+    const firstOk = await checkPhoto(SLIDES[0].photo);
+    if (!firstOk) {
+      loadingMsg.textContent =
+        '⚠️ Photo not found: ' + SLIDES[0].photo +
+        ' — make sure the photo file is in the same folder as this HTML file.';
+      loadingMsg.style.display = 'block';
+      imgFront.src = PLACEHOLDER;
+      imgBack.src  = PLACEHOLDER;
+    } else {
+      loadingMsg.style.display = 'none';
+      imgFront.src = SLIDES[0].photo;
+      imgBack.src  = SLIDES[1].photo;
+    }
+
+    buildDots();
+    showMessage(0);
+    startAutoSlide();
+  }
+
+  function playMusic() {
+    bgMusic.volume = 0.5;
+    const playPromise = bgMusic.play();
+    if (playPromise !== undefined) {
+      playPromise.then(() => {
+        musicBtn.classList.add('show');
+        musicBtn.classList.remove('muted');
+        musicBtn.textContent = '🔊';
+      }).catch(() => {
+        musicBtn.classList.add('show', 'muted');
+        musicBtn.textContent = '🔇';
+      });
+    }
+  }
+
+  musicBtn.addEventListener('click', () => {
+    if (bgMusic.paused) {
+      bgMusic.play().then(() => {
+        musicBtn.classList.remove('muted');
+        musicBtn.textContent = '🔊';
+      }).catch(() => {});
+    } else {
+      bgMusic.pause();
+      musicBtn.classList.add('muted');
+      musicBtn.textContent = '🔇';
+    }
+  });
+</script>
+
+</body>
+</html>
